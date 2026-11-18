@@ -1,14 +1,58 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import AuthLayout from "./AuthLayout";
+import { apiRequest, setStoredUser } from "@/lib/auth";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await apiRequest("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (!res.success) {
+        setError(res.error || "Failed to sign in");
+        setLoading(false);
+        return;
+      }
+
+      if (res.data?.user) {
+        setStoredUser(res.data.user, res.data.token);
+        router.push("/");
+      }
+    } catch {
+      setError("An unexpected error occurred. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <AuthLayout
       title="Welcome back"
       subtitle="Sign in to your Hooklane account"
     >
-      <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+      <form className="space-y-4" onSubmit={handleSubmit}>
+        {error && (
+          <div className="rounded-xl bg-red-50 p-3 text-xs text-red-600 border border-red-200">
+            {error}
+          </div>
+        )}
+
         {/* Email */}
         <div>
           <label
@@ -20,6 +64,9 @@ export default function LoginPage() {
           <input
             id="email"
             type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             className="w-full rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm text-black placeholder-neutral-400 focus:border-black focus:outline-none focus:ring-1 focus:ring-black transition"
           />
@@ -44,6 +91,9 @@ export default function LoginPage() {
           <input
             id="password"
             type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
             className="w-full rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm text-black placeholder-neutral-400 focus:border-black focus:outline-none focus:ring-1 focus:ring-black transition"
           />
@@ -52,9 +102,10 @@ export default function LoginPage() {
         {/* Sign In CTA */}
         <button
           type="submit"
-          className="w-full rounded-full bg-black py-3 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.99] mt-2"
+          disabled={loading}
+          className="w-full rounded-full bg-black py-3 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.99] disabled:opacity-60 mt-2"
         >
-          Sign in
+          {loading ? "Signing in..." : "Sign in"}
         </button>
 
         {/* Divider */}

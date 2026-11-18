@@ -1,7 +1,48 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { getStoredUser, getStoredToken, setStoredUser, apiRequest, logout, revokeAllSessions, User } from "@/lib/auth";
 
 export default function LandingPage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    // 1. Check local storage first
+    const localUser = getStoredUser();
+    const token = getStoredToken();
+
+    if (localUser && token) {
+      setUser(localUser);
+
+      // 2. Validate session with backend
+      apiRequest<{ user: User }>("/api/auth/me").then((res) => {
+        if (res.success && res.data?.user) {
+          setUser(res.data.user);
+          setStoredUser(res.data.user);
+        } else {
+          setUser(null);
+          setStoredUser(null);
+        }
+      });
+    } else {
+      setUser(null);
+    }
+  }, []);
+
+  const handleLogout = async () => {
+    setUser(null);
+    setMenuOpen(false);
+    await logout();
+  };
+
+  const handleRevokeAllSessions = async () => {
+    setUser(null);
+    setMenuOpen(false);
+    await revokeAllSessions();
+  };
+
   return (
     <div className="min-h-screen w-full bg-[#F5F2EB] text-[#111111] px-5 sm:px-8 md:px-12 lg:px-16 xl:px-20 selection:bg-[#007A55] selection:text-white">
       {/* Navigation */}
@@ -18,12 +59,61 @@ export default function LandingPage() {
           </span>
         </Link>
 
-        <Link
-          href="/login"
-          className="rounded-full border border-black/25 px-5 py-2 text-xs font-medium text-black transition hover:border-black hover:bg-black/5 active:scale-95"
-        >
-          Start building
-        </Link>
+        {/* Top Right: User Account or 'Start building' */}
+        {user ? (
+          <div className="relative">
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="flex items-center gap-2.5 rounded-full border border-black/20 bg-white/70 backdrop-blur-sm px-4 py-1.5 text-xs sm:text-sm font-semibold text-black transition hover:border-black hover:bg-white active:scale-95 shadow-sm"
+            >
+              {/* Account icon */}
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-black text-white text-[11px] font-bold">
+                {user.name ? user.name.charAt(0).toUpperCase() : "U"}
+              </div>
+              <span className="max-w-[120px] sm:max-w-[180px] truncate">{user.name}</span>
+              <svg
+                className={`h-3.5 w-3.5 text-neutral-500 transition-transform ${menuOpen ? "rotate-180" : ""}`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            {/* Dropdown Menu */}
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-black/10 bg-white p-2 shadow-xl z-50">
+                <div className="px-3 py-2 border-b border-black/5">
+                  <p className="text-xs font-semibold text-black truncate">{user.name}</p>
+                  <p className="text-[11px] text-neutral-500 truncate">{user.email}</p>
+                </div>
+
+                <div className="pt-1 space-y-0.5">
+                  <button
+                    onClick={handleLogout}
+                    className="w-full text-left px-3 py-2 text-xs text-neutral-700 hover:text-black hover:bg-neutral-100 rounded-xl transition"
+                  >
+                    Sign out
+                  </button>
+                  <button
+                    onClick={handleRevokeAllSessions}
+                    className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 rounded-xl transition"
+                  >
+                    Revoke all sessions
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <Link
+            href="/login"
+            className="rounded-full border border-black/25 px-5 py-2 text-xs font-medium text-black transition hover:border-black hover:bg-black/5 active:scale-95"
+          >
+            Start building
+          </Link>
+        )}
       </header>
 
       {/* Hero Section */}
@@ -44,16 +134,16 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-6 self-start md:self-end">
             <Link
-              href="/signup"
+              href={user ? "#switch-card" : "/signup"}
               className="rounded-full bg-black px-7 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-800 active:scale-95"
             >
-              Create a project
+              {user ? "View Sandbox" : "Create a project"}
             </Link>
             <a
               href="#switch-card"
               className="text-sm font-semibold text-black underline underline-offset-4 decoration-black/60 transition hover:decoration-black"
             >
-              See the switch
+              API/Docs
             </a>
           </div>
         </div>
@@ -65,7 +155,6 @@ export default function LandingPage() {
           {/* Header row */}
           <div className="flex items-center justify-between font-mono text-[11px] sm:text-xs tracking-widest text-neutral-400 uppercase">
             <span>WHATSAPP_API_URL</span>
-            <span>ONE LINE. TWO WORLDS.</span>
           </div>
 
           {/* Endpoints */}
@@ -158,10 +247,10 @@ export default function LandingPage() {
 
           <div className="mt-8 sm:mt-10">
             <Link
-              href="/signup"
+              href={user ? "#switch-card" : "/signup"}
               className="inline-block rounded-full bg-black px-8 py-3.5 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-800 active:scale-95"
             >
-              Create a project
+              {user ? "Go to Dashboard" : "Create a project"}
             </Link>
           </div>
         </div>
