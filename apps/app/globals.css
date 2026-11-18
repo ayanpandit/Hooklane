@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+.font-serif-italic {
+  font-family: "Instrument Serif", Georgia, Cambria, serif;
+  font-style: italic;
+}
