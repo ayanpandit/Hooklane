@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AuthLayout from "./AuthLayout";
-import { apiRequest, setStoredUser } from "@/lib/auth";
+import { apiRequest, setStoredUser, setSessionToken, User } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,7 +19,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const res = await apiRequest("/api/auth/login", {
+      const res = await apiRequest<{ user: User; token?: string }>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
@@ -31,7 +31,8 @@ export default function LoginPage() {
       }
 
       if (res.data?.user) {
-        setStoredUser(res.data.user, res.data.token);
+        if (res.data.token) setSessionToken(res.data.token);
+        setStoredUser(res.data.user);
         router.push("/");
       }
     } catch {

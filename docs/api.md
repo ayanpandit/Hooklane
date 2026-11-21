@@ -1,8 +1,10 @@
 # Hooklane Auth API Specification & Postman Testing Guide
 
-Base URL: `http://localhost:4000`  
+Base URL (via Next.js proxy): `http://localhost:3000`  
 Protocol: `HTTP / JSON`  
 Authentication: `Bearer <token>` in `Authorization` header OR HTTP-only cookie (`session_token`)
+
+> **Note:** All API calls go through the Next.js frontend proxy. Direct backend access: `http://localhost:4000` (internal only).
 
 ---
 

@@ -2,33 +2,27 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { getStoredUser, getStoredToken, setStoredUser, apiRequest, logout, revokeAllSessions, User } from "@/lib/auth";
+import { getStoredUser, setStoredUser, apiRequest, logout, revokeAllSessions, User } from "@/lib/auth";
 
 export default function LandingPage() {
   const [user, setUser] = useState<User | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    // 1. Check local storage first
+    // 1. Show cached user immediately (optimistic), then validate with backend
     const localUser = getStoredUser();
-    const token = getStoredToken();
+    if (localUser) setUser(localUser);
 
-    if (localUser && token) {
-      setUser(localUser);
-
-      // 2. Validate session with backend
-      apiRequest<{ user: User }>("/api/auth/me").then((res) => {
-        if (res.success && res.data?.user) {
-          setUser(res.data.user);
-          setStoredUser(res.data.user);
-        } else {
-          setUser(null);
-          setStoredUser(null);
-        }
-      });
-    } else {
-      setUser(null);
-    }
+    // 2. Validate session with backend via httpOnly cookie
+    apiRequest<{ user: User }>("/api/auth/me").then((res) => {
+      if (res.success && res.data?.user) {
+        setUser(res.data.user);
+        setStoredUser(res.data.user);
+      } else {
+        setUser(null);
+        setStoredUser(null);
+      }
+    });
   }, []);
 
   const handleLogout = async () => {

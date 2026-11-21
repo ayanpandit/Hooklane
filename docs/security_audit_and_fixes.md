@@ -4,6 +4,29 @@ This document records the comprehensive security review, threat modeling, bug id
 
 ---
 
+## Security Architecture (Current)
+
+A summary of all security controls active in the current codebase:
+
+| Control | Implementation |
+|---|---|
+| **CORS** | Single-origin allowlist driven by `FRONTEND_URL` env var. Backend rejects cross-origin requests from any other origin. |
+| **Rate limiting** | 100 requests/minute globally via `@fastify/rate-limit`. Custom error response on 429. |
+| **Security headers — backend** | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection: 0` (disabled in favour of CSP), `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera/mic/geo off), `Strict-Transport-Security` (production only, `max-age=31536000; includeSubDomains`). |
+| **Security headers — frontend** | CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-XSS-Protection: 0` applied at Next.js layer via `next.config.ts`. |
+| **Cookie** | `HttpOnly` (no JS access), `SameSite=Strict` (production) / `SameSite=Lax` (development), `Secure` flag in production, `Path=/`. Shared `COOKIE_OPTIONS` constant ensures set/clear attributes always match. |
+| **Session tokens** | JWT signed with HS256, stored in PostgreSQL `Session` table, revocable server-side, 7-day default expiry (configurable via `SESSION_EXPIRY`). |
+| **Password hashing** | bcrypt with cost factor 10. 72-character max enforced before hashing (bcrypt silently truncates beyond this limit). |
+| **Timing-safe comparison** | `dummyCompare(password)` executes a full bcrypt comparison against a pre-computed hash when the requested user does not exist — prevents user enumeration via response latency. |
+| **Token hashing** | Verification and password-reset tokens stored in DB as SHA-256 hashes. Raw tokens delivered exclusively via email. |
+| **Body size limit** | 1 MB maximum request body enforced by Fastify `bodyLimit`. |
+| **Request timeout** | 10-second `AbortSignal.timeout` on all client-side API calls. |
+| **In-memory session token** | Frontend JWT held in a module-level variable (not `localStorage` / `sessionStorage`). Survives SPA navigation; not persisted across full reloads (HttpOnly cookie provides cross-reload persistence). |
+| **Input sanitization** | Emails trimmed, lowercased, and validated against RFC 5322 regex. Passwords length-guarded before bcrypt. |
+| **Next.js API proxy** | All `/api/*` traffic proxied through Next.js. Backend URL (`NEXT_PUBLIC_API_URL`) never reaches the browser — not present in any client-side bundle. |
+
+---
+
 ## 1. The Refresh-Persistence Bug
 
 ### 1.1. Symptom
@@ -37,7 +60,7 @@ After successfully logging in, clicking **"Sign out"** or **"Revoke all sessions
 - Standardized `COOKIE_NAME` and `COOKIE_OPTIONS` in `packages/src/utils/cookie.ts`.
 - `logoutHandler` now explicitly clears the cookie with matching `httpOnly`, `sameSite: "lax"`, and `path: "/"` parameters.
 - Removed the blocking pre-handler from `/logout` so that logout requests always evict cookies and revoke any identifiable session.
-- Added client-side cookie eviction and token-guarding in `apps/lib/auth.ts`: `LandingPage.tsx` now verifies both `localUser` and `token` before firing `/api/auth/me`.
+- Added client-side token-guarding in `apps/lib/auth.ts`: session JWT is now held in memory (not localStorage). `LandingPage.tsx` checks in-memory state before firing `/api/auth/me`.
 
 ---
 

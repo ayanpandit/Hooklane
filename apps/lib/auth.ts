@@ -1,4 +1,5 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+// API calls go through the Next.js proxy (/api/* → backend). Never expose backend URL to browser.
+const API_BASE = "";
 
 export interface User {
   id: string;
@@ -7,44 +8,54 @@ export interface User {
   isEmailVerified: boolean;
 }
 
+// --- In-memory token store (not in localStorage — prevents XSS token theft) ---
+let _sessionToken: string | null = null;
+
+export function setSessionToken(token: string | null) {
+  _sessionToken = token;
+}
+
+export function getSessionToken(): string | null {
+  return _sessionToken;
+}
+
+// --- User profile cache (non-sensitive, stored in localStorage for persistence across page loads) ---
 export function getStoredUser(): User | null {
   if (typeof window === "undefined") return null;
   const userJson = localStorage.getItem("hooklane_user");
   if (!userJson) return null;
   try {
-    return JSON.parse(userJson);
+    return JSON.parse(userJson) as User;
   } catch {
     return null;
   }
 }
 
-export function setStoredUser(user: User | null, token?: string) {
+export function setStoredUser(user: User | null) {
   if (typeof window === "undefined") return;
   if (user) {
     localStorage.setItem("hooklane_user", JSON.stringify(user));
-    if (token) {
-      localStorage.setItem("hooklane_token", token);
-    }
   } else {
     localStorage.removeItem("hooklane_user");
-    localStorage.removeItem("hooklane_token");
   }
 }
 
+/** @deprecated use setSessionToken(null) + setStoredUser(null) instead */
 export function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("hooklane_token");
+  return _sessionToken;
 }
 
 export async function logout(): Promise<void> {
   try {
     await apiRequest("/api/auth/logout", { method: "POST" });
   } catch {
-    // Fail-safe
+    // Fail-safe: always clear local state even if network fails
   }
+  setSessionToken(null);
   setStoredUser(null);
   if (typeof document !== "undefined") {
-    document.cookie = "session_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
+    document.cookie =
+      "session_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict";
   }
 }
 
@@ -54,19 +65,22 @@ export async function revokeAllSessions(): Promise<void> {
   } catch {
     // Fail-safe
   }
+  setSessionToken(null);
   setStoredUser(null);
   if (typeof document !== "undefined") {
-    document.cookie = "session_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
+    document.cookie =
+      "session_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict";
   }
 }
 
-export async function apiRequest<T = any>(
+export async function apiRequest<T = unknown>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<{ success: boolean; data?: T; error?: string; message?: string }> {
-  const token = getStoredToken();
+  const token = getSessionToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
+    "X-Requested-With": "XMLHttpRequest", // CSRF mitigation hint
     ...(options.headers as Record<string, string>),
   };
 
@@ -79,7 +93,14 @@ export async function apiRequest<T = any>(
       ...options,
       headers,
       credentials: "include",
+      signal: AbortSignal.timeout(10_000), // 10 s timeout — prevent hanging
     });
+
+    // Validate Content-Type before parsing to prevent JSON injection
+    const contentType = res.headers.get("content-type") ?? "";
+    if (!contentType.includes("application/json")) {
+      return { success: false, error: "Unexpected response from server." };
+    }
 
     const data = await res.json().catch(() => ({}));
 
@@ -91,10 +112,10 @@ export async function apiRequest<T = any>(
     }
 
     return data;
-  } catch {
-    return {
-      success: false,
-      error: "Unable to connect to backend server. Make sure it is running on " + API_BASE,
-    };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError") {
+      return { success: false, error: "Request timed out. Please try again." };
+    }
+    return { success: false, error: "Unable to connect to the server. Please try again." };
   }
 }

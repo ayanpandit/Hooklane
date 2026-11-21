@@ -19,9 +19,9 @@ export async function authenticate(request: FastifyRequest, reply: FastifyReply)
 
   const authHeader = request.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
-    token = authHeader.substring(7);
+    token = authHeader.substring(7).trim();
   } else if (request.cookies?.session_token) {
-    token = request.cookies.session_token;
+    token = request.cookies.session_token.trim();
   }
 
   if (!token) {
