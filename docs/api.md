@@ -302,3 +302,90 @@ Create an environment named **Hooklane Local** with variables:
 - **POST** `{{baseUrl}}/api/auth/logout`
 - Under **Auth** tab: **Bearer Token** `{{token}}`.
 - Send request. Subsequent calls to `/api/auth/me` will return `401 Unauthorized`.
+
+---
+
+## Projects API
+
+All project endpoints require authentication (Bearer token or `session_token` cookie).
+
+### List Projects
+
+- **Method:** `GET`
+- **Endpoint:** `/api/projects`
+- **Auth:** Required
+
+#### Response (200 OK)
+```json
+{
+  "success": true,
+  "data": {
+    "projects": [
+      {
+        "id": "uuid",
+        "name": "My Bot",
+        "description": "A WhatsApp support bot",
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+---
+
+### Create Project
+
+- **Method:** `POST`
+- **Endpoint:** `/api/projects`
+- **Auth:** Required
+- **Headers:** `Content-Type: application/json`
+
+#### Request Body
+```json
+{
+  "name": "My WhatsApp Bot",
+  "description": "Optional project description"
+}
+```
+
+#### Response (201 Created)
+```json
+{
+  "success": true,
+  "data": {
+    "project": {
+      "id": "uuid",
+      "name": "My WhatsApp Bot",
+      "description": "Optional project description",
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+  }
+}
+```
+
+#### Error Responses
+- **400 Bad Request:** Missing or empty name, name exceeds 100 characters.
+- **401 Unauthorized:** Not authenticated.
+
+---
+
+### Delete Project
+
+- **Method:** `DELETE`
+- **Endpoint:** `/api/projects/:id`
+- **Auth:** Required
+
+#### Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Project deleted successfully."
+}
+```
+
+#### Error Responses
+- **403 Forbidden:** Project does not belong to the authenticated user.
+- **404 Not Found:** Project ID does not exist.

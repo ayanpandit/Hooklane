@@ -117,6 +117,7 @@ On page load:
 | `/forgot-password` | `ForgotPasswordPage.tsx` | Submits to `POST /api/auth/forgot-password`. Confirms reset email dispatched. |
 | `/verify-email` | `verify-email/page.tsx` | Reads `?token=...` from URL, calls `POST /api/auth/verify-email`, shows success state. |
 | `/reset-password` | `reset-password/page.tsx` | Reads `?token=...`, allows typing new password, calls `POST /api/auth/reset-password`. |
+| `/projects` | `ProjectsPage.tsx` | Fetches `GET /api/projects` + `GET /api/auth/me` in parallel. Displays project cards. Create via modal (`POST /api/projects`). Delete via three-dot menu + confirmation (`DELETE /api/projects/:id`). Requires auth — redirects to `/login` if session invalid. |
 
 ---
 

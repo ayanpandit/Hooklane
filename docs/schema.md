@@ -25,11 +25,11 @@ DATABASE_URL="postgresql://neondb_owner:npg_sijL1uJ6UqHg@ep-proud-breeze-a1eykmc
 └────────┬─────────┘                 └──────────────────┘
          │
          │ 1:N
-         ├───────────────────────────┐
-         │                           │
-┌────────┴─────────┐        ┌────────┴─────────┐
-│VerificationToken │        │PasswordResetToken│
-└──────────────────┘        └──────────────────┘
+         ├───────────────────────────┬───────────────────────────┐
+         │                           │                           │
+┌────────┴─────────┐        ┌────────┴─────────┐       ┌────────┴─────────┐
+│VerificationToken │        │PasswordResetToken│       │     Project      │
+└──────────────────┘        └──────────────────┘       └──────────────────┘
 ```
 
 ---
@@ -108,6 +108,28 @@ Manages one-time tokens for password reset workflows.
 **Indexes:**
 - `@@index([userId])`
 - `@@index([token])`
+
+---
+
+### 3.5. `projects` Table
+
+Stores developer projects, each scoped to a single authenticated user.
+
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| `id` | `TEXT (UUID)` | Primary Key | Unique project identifier (`uuid()`) |
+| `userId` | `TEXT (UUID)` | Foreign Key → `users(id)`, CASCADE delete | Owner of the project |
+| `name` | `TEXT` | Not Null, max 100 chars | Project display name |
+| `description` | `TEXT` | Nullable | Optional project description |
+| `createdAt` | `TIMESTAMP` | Default: `now()` | Record creation timestamp |
+| `updatedAt` | `TIMESTAMP` | Auto-updating | Record last updated timestamp |
+
+**Indexes:**
+- `@@index([userId])` — Fast lookup of all projects belonging to a user.
+
+**Table name:** `projects`
+
+> **Note:** The stale tables `connection_logs`, `connections`, `domain_events`, and `messages` were removed from the database during a cleanup (`prisma db push --accept-data-loss`). They are no longer present in the schema or database.
 
 ---
 

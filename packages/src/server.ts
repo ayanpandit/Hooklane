@@ -12,6 +12,7 @@ import { resetPasswordRoutes } from "./modules/reset-password/reset-password.rou
 import { logoutRoutes } from "./modules/logout/logout.routes.js";
 import { revokeAllSessionsRoutes } from "./modules/revoke-all-sessions/revoke-all-sessions.routes.js";
 import { meRoutes } from "./modules/me/me.routes.js";
+import { projectsRoutes } from "./modules/projects/projects.routes.js";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -74,6 +75,9 @@ await app.register(
   },
   { prefix: "/api/auth" }
 );
+
+// --- Projects Routes ---
+await app.register(projectsRoutes, { prefix: "/api/projects" });
 
 // --- Start Server ---
 async function start() {

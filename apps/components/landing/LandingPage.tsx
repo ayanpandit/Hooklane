@@ -128,7 +128,7 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-6 self-start md:self-end">
             <Link
-              href={user ? "#switch-card" : "/signup"}
+              href={user ? "/projects" : "/signup"}
               className="rounded-full bg-black px-7 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-800 active:scale-95"
             >
               {user ? "View Sandbox" : "Create a project"}
@@ -241,10 +241,10 @@ export default function LandingPage() {
 
           <div className="mt-8 sm:mt-10">
             <Link
-              href={user ? "#switch-card" : "/signup"}
+              href={user ? "/projects" : "/signup"}
               className="inline-block rounded-full bg-black px-8 py-3.5 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-800 active:scale-95"
             >
-              {user ? "Go to Dashboard" : "Create a project"}
+              {user ? "Go to dashboard" : "Create a project"}
             </Link>
           </div>
         </div>
