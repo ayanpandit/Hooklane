@@ -107,7 +107,7 @@ function DashboardLayoutContent({
         <nav className="mt-5 space-y-1">
           {NAV_ITEMS.map((item) => {
             const href = `/dashboard/${projectId}/${item.pathSuffix}`;
-            const active = pathname === href;
+            const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={item.label}
