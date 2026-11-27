@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import AuthLayout from "@/components/login_signup/AuthLayout";
+import AuthSplitLayout from "../_components/AuthSplitLayout";
 import { apiRequest } from "@/lib/auth";
 
 function ResetPasswordContent() {
@@ -54,19 +54,21 @@ function ResetPasswordContent() {
 
   if (success) {
     return (
-      <div className="text-center py-6 space-y-6">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-[#007A55]">
+      <div className="space-y-6 py-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#007A55]/10 text-[#007A55]">
           <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="text-xl font-bold text-black">Password Updated!</h2>
-        <p className="text-sm text-neutral-600">
-          Your password has been reset successfully. You can now log in with your new credentials.
-        </p>
+        <div>
+          <h3 className="text-xl font-bold text-black">Password updated</h3>
+          <p className="mt-2 text-sm text-neutral-600 leading-relaxed">
+            Your password has been reset successfully. You can now sign in with your new password.
+          </p>
+        </div>
         <Link
           href="/login"
-          className="inline-block rounded-full bg-black px-7 py-3 text-sm font-medium text-white transition hover:bg-neutral-800"
+          className="inline-block rounded-full bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
         >
           Sign in
         </Link>
@@ -85,7 +87,7 @@ function ResetPasswordContent() {
       <div>
         <label
           htmlFor="newPassword"
-          className="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-1.5"
+          className="block text-xs font-semibold text-neutral-900 mb-1.5"
         >
           New password
         </label>
@@ -97,14 +99,14 @@ function ResetPasswordContent() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="At least 8 characters"
-          className="w-full rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm text-black placeholder-neutral-400 focus:border-black focus:outline-none focus:ring-1 focus:ring-black transition"
+          className="w-full rounded-2xl border border-black/15 bg-white/90 px-4 py-3 text-sm text-black placeholder-neutral-400 focus:border-black focus:outline-none focus:ring-1 focus:ring-black transition shadow-sm"
         />
       </div>
 
       <div>
         <label
           htmlFor="confirmPassword"
-          className="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-1.5"
+          className="block text-xs font-semibold text-neutral-900 mb-1.5"
         >
           Confirm new password
         </label>
@@ -116,36 +118,40 @@ function ResetPasswordContent() {
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           placeholder="Re-enter your new password"
-          className="w-full rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm text-black placeholder-neutral-400 focus:border-black focus:outline-none focus:ring-1 focus:ring-black transition"
+          className="w-full rounded-2xl border border-black/15 bg-white/90 px-4 py-3 text-sm text-black placeholder-neutral-400 focus:border-black focus:outline-none focus:ring-1 focus:ring-black transition shadow-sm"
         />
       </div>
 
       <button
         type="submit"
         disabled={loading}
-        className="w-full rounded-full bg-black py-3 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.99] disabled:opacity-60 mt-2"
+        className="w-full rounded-full bg-[#111111] hover:bg-black py-3.5 text-sm font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60 mt-2"
       >
         {loading ? "Updating password..." : "Set new password"}
       </button>
 
-      <div className="pt-4 text-center">
+      <p className="pt-2 text-xs text-neutral-600">
         <Link
           href="/login"
-          className="text-xs font-semibold text-neutral-600 hover:text-black underline underline-offset-2 transition"
+          className="font-semibold text-black underline underline-offset-2 hover:text-[#007A55] transition"
         >
-          ← Back to sign in
+          ← Return to sign in
         </Link>
-      </div>
+      </p>
     </form>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <AuthLayout title="Choose new password" subtitle="Create a secure new password for your account">
-      <Suspense fallback={<div className="text-center text-sm text-neutral-500">Loading...</div>}>
+    <AuthSplitLayout
+      titlePart1="Set new"
+      titlePart2="password."
+      subtitle="Choose a strong, secure password for your Hooklane account."
+    >
+      <Suspense fallback={<div className="text-sm text-neutral-500">Loading form...</div>}>
         <ResetPasswordContent />
       </Suspense>
-    </AuthLayout>
+    </AuthSplitLayout>
   );
 }

@@ -109,15 +109,19 @@ On page load:
 
 ## 6. Frontend Route Mapping
 
-| Route | Component | Integration Action |
+All pages are self-contained in the `apps/app/` directory according to standard Next.js App Router conventions:
+
+| Route | File Path | Integration Action |
 |---|---|---|
-| `/` | `LandingPage.tsx` | Displays dynamic user account button or "Start building". |
-| `/login` | `LoginPage.tsx` | Submits to `POST /api/auth/login`. On success, stores token in memory and redirects to `/`. |
-| `/signup` | `SignupPage.tsx` | Submits to `POST /api/auth/signup`. Displays confirmation to check email. |
-| `/forgot-password` | `ForgotPasswordPage.tsx` | Submits to `POST /api/auth/forgot-password`. Confirms reset email dispatched. |
-| `/verify-email` | `verify-email/page.tsx` | Reads `?token=...` from URL, calls `POST /api/auth/verify-email`, shows success state. |
-| `/reset-password` | `reset-password/page.tsx` | Reads `?token=...`, allows typing new password, calls `POST /api/auth/reset-password`. |
-| `/projects` | `ProjectsPage.tsx` | Fetches `GET /api/projects` + `GET /api/auth/me` in parallel. Displays project cards. Create via modal (`POST /api/projects`). Delete via three-dot menu + confirmation (`DELETE /api/projects/:id`). Requires auth — redirects to `/login` if session invalid. |
+| `/` | `app/page.tsx` | Hero landing page. Displays dynamic user account button or "Start building". |
+| `/login` | `app/login/page.tsx` | Split-screen branded login page (`AuthSplitLayout`). Submits to `POST /api/auth/login`. On success, stores token in memory and redirects to `/projects`. |
+| `/signup` | `app/signup/page.tsx` | Split-screen branded registration page (`AuthSplitLayout`). Submits to `POST /api/auth/signup`. Displays confirmation to check email. |
+| `/forgot-password` | `app/forgot-password/page.tsx` | Split-screen branded reset request page. Submits to `POST /api/auth/forgot-password`. Confirms reset email dispatched. |
+| `/verify-email` | `app/verify-email/page.tsx` | Reads `?token=...` from URL, calls `POST /api/auth/verify-email`, shows success/error verification status. |
+| `/reset-password` | `app/reset-password/page.tsx` | Reads `?token=...`, allows typing new password, calls `POST /api/auth/reset-password`. |
+| `/projects` | `app/projects/page.tsx` | Fetches `GET /api/projects` + `GET /api/auth/me` in parallel. Displays project cards. Create via modal (`POST /api/projects` accepting project name only) → redirects to `/dashboard/[id]/console`. Clicking a card also navigates to its console. Delete via three-dot menu + confirmation (`DELETE /api/projects/:id`). Requires auth — redirects to `/login` if session invalid. |
+| `/dashboard/[projectId]/console` | `app/dashboard/[projectId]/console/page.tsx` | WhatsApp Console page matching the hero design language. 4 interactive panels: WhatsApp Connection (QR pairing + provider settings), API Credentials (copy fields, create/rotate/revoke keys), Messaging Sandbox (interactive simulated chat), API Playground (POST messages simulation + cURL copy). |
+| `/dashboard/[projectId]/settings` | `app/dashboard/[projectId]/settings/page.tsx` | Settings page ("this is setting page") inside the hero-styled dashboard layout. |
 
 ---
 

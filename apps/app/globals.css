@@ -4,3 +4,8 @@
   font-family: "Instrument Serif", Georgia, Cambria, serif;
   font-style: italic;
 }
+
+.font-serif-normal {
+  font-family: "Instrument Serif", Georgia, Cambria, serif;
+  font-style: normal;
+}

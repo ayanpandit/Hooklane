@@ -324,7 +324,6 @@ All project endpoints require authentication (Bearer token or `session_token` co
       {
         "id": "uuid",
         "name": "My Bot",
-        "description": "A WhatsApp support bot",
         "createdAt": "2024-01-01T00:00:00.000Z",
         "updatedAt": "2024-01-01T00:00:00.000Z"
       }
@@ -345,8 +344,7 @@ All project endpoints require authentication (Bearer token or `session_token` co
 #### Request Body
 ```json
 {
-  "name": "My WhatsApp Bot",
-  "description": "Optional project description"
+  "name": "My WhatsApp Bot"
 }
 ```
 
@@ -358,7 +356,6 @@ All project endpoints require authentication (Bearer token or `session_token` co
     "project": {
       "id": "uuid",
       "name": "My WhatsApp Bot",
-      "description": "Optional project description",
       "createdAt": "2024-01-01T00:00:00.000Z",
       "updatedAt": "2024-01-01T00:00:00.000Z"
     }

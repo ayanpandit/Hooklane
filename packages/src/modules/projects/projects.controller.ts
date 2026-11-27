@@ -3,7 +3,6 @@ import { prisma } from "../../config/prisma.js";
 
 interface CreateProjectBody {
   name?: string;
-  description?: string;
 }
 
 // GET /api/projects — list all projects for the authenticated user
@@ -17,7 +16,6 @@ export async function listProjectsHandler(
     select: {
       id: true,
       name: true,
-      description: true,
       createdAt: true,
       updatedAt: true,
     },
@@ -31,7 +29,7 @@ export async function createProjectHandler(
   request: FastifyRequest<{ Body: CreateProjectBody }>,
   reply: FastifyReply
 ) {
-  const { name, description } = request.body ?? {};
+  const { name } = request.body ?? {};
 
   if (!name || typeof name !== "string" || name.trim().length === 0) {
     return reply.status(400).send({
@@ -52,12 +50,10 @@ export async function createProjectHandler(
     data: {
       userId: request.user!.id,
       name: trimmedName,
-      description: description?.trim() ?? null,
     },
     select: {
       id: true,
       name: true,
-      description: true,
       createdAt: true,
       updatedAt: true,
     },

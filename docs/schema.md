@@ -120,7 +120,6 @@ Stores developer projects, each scoped to a single authenticated user.
 | `id` | `TEXT (UUID)` | Primary Key | Unique project identifier (`uuid()`) |
 | `userId` | `TEXT (UUID)` | Foreign Key → `users(id)`, CASCADE delete | Owner of the project |
 | `name` | `TEXT` | Not Null, max 100 chars | Project display name |
-| `description` | `TEXT` | Nullable | Optional project description |
 | `createdAt` | `TIMESTAMP` | Default: `now()` | Record creation timestamp |
 | `updatedAt` | `TIMESTAMP` | Auto-updating | Record last updated timestamp |
 
