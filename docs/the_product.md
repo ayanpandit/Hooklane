@@ -1,210 +1,465 @@
 # Hooklane
 
-> **Build once. Test anywhere. Deploy on Meta.**
+> **Connect once. Build without rewriting. Test with real messaging.**
 
-## 1. Overview
+Hooklane is a developer-first WhatsApp API compatibility platform designed to simplify chatbot development, integration, testing and messaging infrastructure.
 
-Hooklane is a developer-first WhatsApp API compatibility and testing platform designed to simplify WhatsApp chatbot development.
+Connect a WhatsApp account, generate Hooklane API credentials, integrate your chatbot and test real messaging directly from a unified developer console.
 
-Developers should not have to navigate complex Meta configurations, create test applications, manage test numbers, and configure webhooks just to start building a chatbot.
+Hooklane acts as a messaging intermediary between developer applications and connected WhatsApp accounts, providing API compatibility, messaging operations, webhook infrastructure and integrated testing tools.
 
-Hooklane provides a unified messaging gateway, developer credentials, webhook infrastructure, and a sandbox environment to simplify this entire process.
+---
 
-Developers can build and test their chatbot through Hooklane and transition to the official Meta WhatsApp Cloud API with minimal configuration changes.
+## Table of Contents
 
-## 2. The Problem
+- [Overview](#overview)
+- [Problem](#problem)
+- [Solution](#solution)
+- [Core Features](#core-features)
+- [How Hooklane Works](#how-hooklane-works)
+- [WhatsApp Console](#whatsapp-console)
+- [API Compatibility Layer](#api-compatibility-layer)
+- [Messaging Capabilities](#messaging-capabilities)
+- [Messaging Sandbox](#messaging-sandbox)
+- [Webhook Infrastructure](#webhook-infrastructure)
+- [Messaging Policy and Reliability](#messaging-policy-and-reliability)
+- [Architecture](#architecture)
+- [Technology Stack](#technology-stack)
+- [Security](#security)
+- [Scalability](#scalability)
+- [Development Roadmap](#development-roadmap)
+- [Vision](#vision)
 
-Building a WhatsApp chatbot using Meta's official Cloud API requires several setup steps:
+---
 
-- Creating a Meta Developer account.
-- Creating and configuring a Meta application.
-- Adding the WhatsApp product.
-- Setting up test phone numbers.
-- Generating access tokens.
-- Configuring and verifying webhooks.
-- Managing permissions and business accounts.
+## Overview
 
-This creates unnecessary friction, particularly during the initial development and testing stages.
+Hooklane is a developer infrastructure platform focused on simplifying WhatsApp chatbot development through a unified messaging API and connected-account infrastructure.
 
-Developers should focus on building chatbot logic, not configuring messaging infrastructure.
+Developers can connect an eligible WhatsApp account through a supported connection provider, generate project-specific API credentials and use Hooklane to send and receive messages through a standardized API interface.
 
-## 3. The Solution
+The platform aims to reduce the infrastructure and integration work required to build, test and debug WhatsApp chatbots.
 
-Hooklane introduces a developer-friendly messaging layer that abstracts WhatsApp provider complexity.
+### Core Value Proposition
+
+- Connect a WhatsApp account.
+- Generate API credentials.
+- Integrate a chatbot with minimal changes.
+- Send and receive real messages.
+- Test messaging directly from the dashboard.
+- Inspect messages, API requests and events.
+- Switch API configurations with minimal disruption to chatbot business logic, where compatible.
+
+---
+
+## Problem
+
+Developing WhatsApp chatbots involves managing multiple technical components:
+
+- WhatsApp account connectivity.
+- Meta Developer configuration.
+- Business account and phone number configuration.
+- Access tokens and API credentials.
+- Webhook infrastructure.
+- Incoming message processing.
+- Outgoing message delivery.
+- Media handling.
+- Message status tracking.
+- Testing and debugging.
+- Development and production environments.
+
+Developers often spend considerable time configuring infrastructure before they can focus on their actual chatbot logic.
+
+Testing also requires a functional messaging environment, reliable event processing, recipient management and debugging tools.
+
+Hooklane aims to simplify this process by centralizing messaging infrastructure and developer tools.
+
+---
+
+## Solution
+
+Hooklane provides a centralized developer workspace for connecting WhatsApp, generating API credentials, integrating chatbots and testing messaging operations.
+
+### Workflow
+
+1. Create a Hooklane account.
+2. Create a project.
+3. Open the WhatsApp Console.
+4. Connect an eligible WhatsApp account using a supported provider.
+5. Hooklane establishes and manages the connection.
+6. Generate project-specific API credentials.
+7. Integrate Hooklane into the chatbot.
+8. Receive incoming messages and events through webhooks.
+9. Send messages through Hooklane APIs.
+10. Test messaging from the dashboard.
+11. Inspect logs, events and message activity.
+
+---
+
+## Core Features
+
+| Feature | Description |
+|---|---|
+| WhatsApp Connection | Connect an eligible WhatsApp account through a supported provider. |
+| API Credentials | Generate, rotate and revoke project-specific API keys. |
+| API Compatibility | Provide a developer-facing messaging API compatible with supported WhatsApp API operations. |
+| Messaging Engine | Process and deliver outgoing messages through the connected provider. |
+| Incoming Messages | Receive and process incoming messages and supported media. |
+| Messaging Sandbox | Send and test messages directly from the dashboard. |
+| API Playground | Execute and inspect API requests. |
+| Webhooks | Deliver messaging events to developer applications. |
+| Message History | Inspect messaging activity and supported status information. |
+| API Logs | Track API requests, responses, failures and latency. |
+| Policy Engine | Enforce messaging controls, limits and operational policies. |
+| Connection Monitoring | Monitor connection state and provider lifecycle events. |
+
+---
+
+## How Hooklane Works
+
+```mermaid
+flowchart TD
+    A[Developer Chatbot] --> B[Hooklane API]
+    B --> C[API Authentication]
+    C --> D[API Compatibility Layer]
+    D --> E[Messaging Policy Engine]
+    E --> F[Message Core]
+    F --> G[Connection Manager]
+    G --> H[Provider Adapter]
+    H --> I[Connected WhatsApp Account]
+
+    I --> J[Outgoing Messages]
+    I --> K[Incoming Messages and Events]
+
+    K --> L[Event Processing]
+    L --> M[Webhook Engine]
+    M --> N[Developer Application]
+```
+
+Hooklane abstracts the underlying connection provider from the developer-facing API.
+
+The developer application communicates with Hooklane, while Hooklane handles provider-specific messaging operations, request transformation, event normalization and connection management.
+
+---
+
+## WhatsApp Console
+
+The WhatsApp Console is the central workspace for managing the project's WhatsApp connection, API credentials and messaging tests.
+
+### WhatsApp Connection
+
+Developers can connect their WhatsApp account through a supported session provider.
+
+Capabilities include:
+
+- QR-based linking where supported.
+- Connection lifecycle management.
+- Session persistence.
+- Connection status monitoring.
+- Reconnection handling.
+- Connected account information where available.
+- Disconnect and session cleanup.
+- Connection logs.
+
+Connection states must be based on actual provider events rather than simulated authentication.
+
+QR-based integrations using unofficial WhatsApp Web protocols may have limitations, reliability risks and account restrictions.
+
+### API Credentials
+
+Hooklane provides project-specific API credentials.
 
 Developers can:
 
-1. Create an account on Hooklane.
-2. Create a project.
-3. Connect an eligible WhatsApp account through a supported integration or use the sandbox simulator.
-4. Generate project-specific API credentials.
-5. Configure their chatbot to use Hooklane.
-6. Receive incoming messages through webhooks.
-7. Send outgoing messages through HTTP APIs.
-8. Test and debug their chatbot.
-9. Switch to Meta's official Cloud API when ready for production.
+- Generate API keys.
+- Copy credentials.
+- Rotate credentials.
+- Revoke credentials.
+- Manage access.
+- Monitor API usage.
 
-## 4. Core Concept
+Credentials must be isolated by project.
 
-**API Compatibility + Provider Independence**
+### Connection and Message Logs
 
-Hooklane provides a Meta-compatible API interface that allows developers to use a consistent messaging contract across development and production environments.
+The dashboard provides visibility into relevant operational activity:
 
-Example development configuration:
+- Connection lifecycle events.
+- Message requests.
+- Provider responses.
+- Message failures.
+- Webhook delivery.
+- API errors.
+- Request IDs.
+- Processing latency.
+- Delivery status where available.
 
-```env
-WHATSAPP_API_URL=https://api.hooklane.com
-WHATSAPP_PHONE_NUMBER_ID=hooklane_instance_id
-WHATSAPP_ACCESS_TOKEN=hooklane_access_token
-WHATSAPP_WEBHOOK_URL=https://developer.com/webhook
-```
+Sensitive credentials and session secrets must never be exposed through logs.
 
-Example production configuration:
+---
 
-```env
-WHATSAPP_API_URL=https://graph.facebook.com/vXX.X
-WHATSAPP_PHONE_NUMBER_ID=meta_phone_number_id
-WHATSAPP_ACCESS_TOKEN=meta_access_token
-WHATSAPP_WEBHOOK_URL=https://developer.com/webhook
-```
+## API Compatibility Layer
 
-The objective is to preserve the chatbot's business logic and minimize integration changes.
+The API Compatibility Layer is the central messaging mediation service of Hooklane.
 
-Exact compatibility will depend on the supported API features and provider-specific behavior.
+It receives API requests from developer applications, validates them, maps them to the connected provider's operations and returns normalized responses.
 
-## 5. Core Features
+### Responsibilities
 
-### 5.1 Developer Dashboard
+- API authentication and authorization.
+- Project identification.
+- Connection resolution.
+- Payload validation.
+- Request transformation.
+- Message type handling.
+- Provider operation execution.
+- Response normalization.
+- Error mapping.
+- Message tracking.
+- Event processing.
+- Webhook integration.
 
-A centralized dashboard to manage:
-
-- Developer accounts.
-- Projects.
-- WhatsApp instances.
-- API credentials.
-- Webhook endpoints.
-- Message activity.
-- Connection status.
-
-### 5.2 Project Management
-
-Each developer can create and manage multiple isolated projects.
-
-Every project has its own:
-
-- Project ID.
-- API credentials.
-- WhatsApp instance.
-- Webhook configuration.
-- Message logs.
-- Usage statistics.
-
-### 5.3 WhatsApp Connection
-
-Provide a simple connection experience through supported WhatsApp integrations.
-
-The platform will investigate and support eligible QR-based Business App Coexistence integrations where authorized.
-
-A simulated messaging environment will also be available for development without connecting a real WhatsApp account.
-
-### 5.4 API Gateway
-
-Provide a consistent HTTP interface for messaging operations.
-
-Example:
+### Example Endpoint
 
 ```http
 POST /v1/{PHONE_NUMBER_ID}/messages
 ```
 
-Supported operations will include:
+The endpoint is designed to follow familiar WhatsApp Cloud API conventions for supported operations.
 
-- Sending text messages.
-- Sending media messages.
-- Sending supported interactive messages.
-- Retrieving message-related information where available.
-- Processing message status events.
+### Example Request
 
-### 5.5 Webhook Infrastructure
+```json
+{
+  "messaging_product": "whatsapp",
+  "to": "919XXXXXXXXX",
+  "type": "text",
+  "text": {
+    "body": "Hello from Hooklane"
+  }
+}
+```
 
-Developers can register their own webhook endpoints to receive events.
+### Request Processing
 
-Supported event categories:
+1. Receive the API request.
+2. Authenticate the API key.
+3. Resolve the project and connected account.
+4. Validate the request payload.
+5. Apply messaging policies.
+6. Transform the request into the provider's supported format.
+7. Execute the actual messaging operation.
+8. Normalize the provider response.
+9. Record message activity.
+10. Trigger applicable events and webhook processing.
+
+Hooklane must not return fabricated success responses for real messaging operations.
+
+---
+
+## Messaging Capabilities
+
+Hooklane aims to provide a unified messaging interface for supported messaging operations.
+
+### Outgoing Messaging
+
+- Text messages.
+- Supported media messages.
+- Supported interactive messages.
+- Additional messaging operations as provider capabilities evolve.
+
+### Incoming Messaging
+
+- Incoming text.
+- Incoming media where supported.
+- Message metadata.
+- Sender information where available.
+- Supported interaction responses.
+- Provider message events.
+
+### Message Status
+
+Where supported by the connected provider:
+
+- Sent.
+- Delivered.
+- Read.
+- Failed.
+
+Hooklane normalizes supported message events while preserving provider-specific limitations.
+
+Not every operation supported by the official Meta Cloud API will necessarily be available through a QR-linked session provider.
+
+Hooklane must expose capability limitations clearly rather than claiming complete API parity.
+
+---
+
+## Messaging Sandbox
+
+The Messaging Sandbox allows developers to send and inspect messages directly from the Hooklane dashboard.
+
+### Capabilities
+
+- Send messages to phone numbers.
+- Send text messages.
+- Send supported media.
+- Use predefined message snippets.
+- Test supported templates where available.
+- Preview outgoing messages.
+- Inspect request and response information.
+- View message status where supported.
+- Review recent messaging activity.
+- Inspect errors and failures.
+
+The Messaging Sandbox uses the project's actual connected provider when real messaging is enabled.
+
+It is a dashboard-based testing interface, not the connection mechanism.
+
+---
+
+## API Playground
+
+The API Playground allows developers to execute API requests directly from Hooklane.
+
+### Capabilities
+
+- Endpoint selection.
+- Request configuration.
+- Payload editing.
+- Authentication testing.
+- Response inspection.
+- Error inspection.
+- Request history.
+
+The Playground provides a controlled environment for testing Hooklane's API without requiring developers to execute requests manually from external tools.
+
+---
+
+## Webhook Infrastructure
+
+Hooklane provides webhook infrastructure for delivering messaging events to developer applications.
+
+Developers can configure webhook endpoints to receive events generated by their connected WhatsApp accounts.
+
+### Event Categories
 
 - Incoming messages.
-- Message delivery.
-- Message read status.
+- Message sent events.
+- Message delivery events.
+- Message read events where supported.
 - Message failures.
 - Supported interactive responses.
 - Connection events.
 
-Webhook delivery must support retries, event identification, signature verification, and delivery logs.
+### Webhook Infrastructure
 
-### 5.6 Developer Sandbox
+- Event identification.
+- Signature verification.
+- Asynchronous delivery.
+- Retry handling.
+- Delivery logs.
+- Failure tracking.
+- Replay capabilities.
+- Duplicate handling.
+- Endpoint validation.
+- Secure delivery.
 
-A controlled environment for testing chatbot behavior.
+Webhook processing must remain independent of the underlying provider to maintain a consistent developer-facing event contract.
 
-Capabilities:
+---
 
-- Simulated incoming messages.
-- Outgoing message inspection.
-- Webhook event simulation.
-- API request testing.
-- Error simulation.
-- Message history.
-- Event replay.
+## Messaging Policy and Reliability
 
-### 5.7 Production Migration
+Hooklane includes a centralized messaging policy and reliability layer designed to reduce operational failures, prevent misuse and enforce applicable messaging restrictions.
 
-Developers should be able to move to Meta's official WhatsApp Cloud API without rewriting their chatbot's business logic.
+### Responsibilities
 
-The platform aims to support provider switching through environment configuration.
+- Message rate limiting.
+- Queue management.
+- Duplicate request protection.
+- Recipient validation.
+- Consent and opt-out handling where applicable.
+- Messaging policy enforcement.
+- Retry policies.
+- Provider error classification.
+- Circuit breaker controls.
+- Connection health monitoring.
+- Abnormal traffic detection.
+- Outbound message controls.
+- Audit logging.
 
-## 6. System Architecture
+The system may automatically throttle, restrict or pause messaging when it detects excessive activity, repeated provider failures or suspicious traffic patterns.
 
-Hooklane follows a provider-independent architecture.
+Hooklane cannot guarantee that a connected WhatsApp account will never be restricted or blocked. Account safety depends on the underlying provider, WhatsApp policies and account behavior.
+
+---
+
+## Architecture
+
+Hooklane follows a provider-independent messaging architecture.
 
 ```text
-             DEVELOPER APPLICATION
-                       |
-                       |
-                HOOKLANE API
-                       |
-                       |
-                 API GATEWAY
-                       |
-                       |
-                MESSAGING CORE
-                       |
-             +---------+---------+
-             |                   |
-             |                   |
-       SANDBOX PROVIDER     META PROVIDER
-             |                   |
-             |                   |
-       TEST EVENTS          CLOUD API
-             |                   |
-             +---------+---------+
-                       |
-                       |
-                WEBHOOK ENGINE
-                       |
-                       |
-             DEVELOPER WEBHOOK
+                 DEVELOPER CHATBOT
+                        |
+                        |
+                  HOOKLANE API
+                        |
+                        |
+               API AUTHENTICATION
+                        |
+                        |
+          API COMPATIBILITY SERVICE
+                        |
+          +-------------+-------------+
+          |             |             |
+          |             |             |
+    API MAPPING     POLICY ENGINE   MESSAGE CORE
+          |             |             |
+          +-------------+-------------+
+                        |
+                        |
+              CONNECTION MANAGER
+                        |
+                        |
+                PROVIDER ADAPTER
+                        |
+                        |
+          CONNECTED WHATSAPP ACCOUNT
+                        |
+          +-------------+-------------+
+          |                           |
+          |                           |
+   OUTGOING MESSAGES          INCOMING EVENTS
+          |                           |
+          +-------------+-------------+
+                        |
+                        |
+                 EVENT PROCESSING
+                        |
+                        |
+                 WEBHOOK ENGINE
+                        |
+                        |
+               DEVELOPER WEBHOOK
 ```
 
 ### Architectural Principles
 
 - Provider independence.
+- API compatibility.
 - Multi-tenant isolation.
-- API contract consistency.
+- Secure session management.
+- Normalized messaging operations.
 - Asynchronous event processing.
 - Reliable webhook delivery.
 - Secure credential management.
 - Horizontal scalability.
-- Observable message processing.
+- Observable processing.
+- Capability-aware integration.
 
-## 7. Technology Stack
+---
+
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
@@ -222,42 +477,59 @@ Hooklane follows a provider-independent architecture.
 | Infrastructure | AWS |
 | CI/CD | GitHub Actions |
 
-## 8. Security
+The technology stack may evolve based on infrastructure requirements, workload characteristics and operational needs.
 
-Security is a fundamental requirement.
+---
 
-Hooklane must implement:
+## Security
 
-- Secure API token generation.
+Security is a foundational requirement of Hooklane.
+
+### Security Requirements
+
+- Secure API key generation.
 - Hashed API credential storage.
-- Encryption of sensitive provider credentials.
-- Tenant-level data isolation.
+- Encryption of provider credentials and session data.
+- Project-level isolation.
+- Secure authentication.
+- Authorization controls.
 - Webhook signature verification.
-- Request authentication.
 - Rate limiting.
 - Audit logging.
 - Secure session storage.
-- Protection against webhook SSRF and unauthorized endpoint access.
+- Secure connection cleanup.
+- Protection against unauthorized webhook access.
+- Webhook SSRF protection.
+- Sensitive data redaction.
+- Secure secrets management.
 
-No developer should be able to access another project's credentials, messages, sessions, or webhook configurations.
+No developer or project must be able to access another project's credentials, messages, connection sessions, webhook configuration or operational data.
 
-## 9. Scalability
+---
+
+## Scalability
 
 Hooklane will initially follow a modular monolith architecture with independently scalable background workers.
 
-Major workloads should be isolated:
+Major workloads should be logically isolated:
 
 - API request processing.
 - Message processing.
+- Provider connection management.
 - Webhook delivery.
-- Provider connections.
-- Event management.
+- Event processing.
+- Session lifecycle.
+- Logging and analytics.
 
-Redis-backed queues will support asynchronous processing, retry mechanisms, and workload distribution.
+Redis-backed queues will support asynchronous processing, retry handling, workload distribution and concurrency management.
 
-The architecture should allow additional messaging providers to be integrated without changing the core chatbot interface.
+Provider connection workloads must be managed carefully because authenticated sessions may require persistent state and controlled lifecycle management.
 
-## 10. Initial Development Roadmap
+The architecture should allow additional messaging providers to be integrated without changing the core developer API wherever compatibility is possible.
+
+---
+
+## Development Roadmap
 
 ### Phase 1 — Foundation
 
@@ -267,72 +539,110 @@ The architecture should allow additional messaging providers to be integrated wi
 - [ ] PostgreSQL integration.
 - [ ] API credential generation.
 - [ ] Multi-tenant architecture.
+- [ ] Project isolation.
 
-### Phase 2 — API Compatibility
+### Phase 2 — WhatsApp Connection
 
-- [ ] Meta-compatible messaging endpoint.
-- [ ] Bearer token authentication.
+- [ ] Provider evaluation.
+- [ ] Connection provider integration.
+- [ ] QR-based linking where supported.
+- [ ] Connection lifecycle.
+- [ ] Session persistence.
+- [ ] Secure session storage.
+- [ ] Reconnection handling.
+- [ ] Disconnect and cleanup.
+- [ ] Connection monitoring.
+
+### Phase 3 — API Compatibility Service
+
+- [ ] Compatible messaging endpoint.
+- [ ] API key authentication.
 - [ ] Request validation.
-- [ ] Compatible response structures.
-- [ ] Message normalization.
+- [ ] Request transformation.
+- [ ] Response normalization.
+- [ ] Error mapping.
+- [ ] Message tracking.
+- [ ] Provider capability mapping.
 
-### Phase 3 — Sandbox
+### Phase 4 — Real Messaging
 
-- [ ] Simulated WhatsApp inbox.
-- [ ] Incoming message simulation.
-- [ ] Outgoing message inspection.
-- [ ] Webhook event simulation.
-- [ ] API playground.
+- [ ] Outgoing text messages.
+- [ ] Incoming message processing.
+- [ ] Supported media handling.
+- [ ] Message status tracking.
+- [ ] Provider error handling.
+- [ ] Message history.
+- [ ] Integration testing.
 
-### Phase 4 — Webhook Infrastructure
+### Phase 5 — Messaging Sandbox
+
+- [ ] Dashboard-based message sending.
+- [ ] Recipient selection.
+- [ ] Text message testing.
+- [ ] Supported media testing.
+- [ ] Supported template or predefined message testing.
+- [ ] Message preview.
+- [ ] API request inspection.
+- [ ] Response inspection.
+- [ ] Message history.
+
+### Phase 6 — Webhook Infrastructure
 
 - [ ] Webhook registration.
 - [ ] Event processing.
 - [ ] Asynchronous delivery.
 - [ ] Automatic retries.
-- [ ] Event logs and replay.
+- [ ] Signature verification.
+- [ ] Delivery logs.
+- [ ] Event replay.
+- [ ] Duplicate protection.
 
-### Phase 5 — Official Provider Integration
+### Phase 7 — Policy and Reliability
 
-- [ ] Meta Cloud API integration.
-- [ ] Webhook verification.
-- [ ] Production credential management.
-- [ ] Provider switching.
-- [ ] Compatibility testing.
+- [ ] Rate limiting.
+- [ ] Queue controls.
+- [ ] Retry policies.
+- [ ] Circuit breakers.
+- [ ] Connection health monitoring.
+- [ ] Abuse prevention.
+- [ ] Consent and opt-out controls.
+- [ ] Operational monitoring.
 
-### Phase 6 — Production Readiness
+### Phase 8 — Production Readiness
 
 - [ ] Monitoring.
 - [ ] Logging.
-- [ ] Rate limiting.
 - [ ] Load testing.
 - [ ] Security testing.
+- [ ] Session recovery testing.
+- [ ] Integration testing.
 - [ ] Infrastructure deployment.
-
-## 11. Product Vision
-
-Hooklane aims to become a developer-first messaging infrastructure platform.
-
-The long-term vision is to eliminate unnecessary complexity from messaging integrations.
-
-Developers should be able to build, test, debug, and deploy messaging applications without repeatedly rebuilding their integrations for different providers.
-
-WhatsApp is the starting point. The architecture should remain extensible to other messaging platforms.
+- [ ] Operational readiness.
 
 ---
 
-## 12. Product Identity
+## Vision
+
+Hooklane aims to simplify WhatsApp chatbot development by providing a unified API compatibility layer, real messaging access, integrated testing and developer infrastructure.
+
+Developers should be able to connect a messaging account, integrate their chatbot, test real messaging behavior and manage the entire development workflow through a single platform.
+
+The platform aims to reduce integration friction and preserve chatbot business logic when switching between supported messaging environments, subject to API compatibility and provider capabilities.
+
+WhatsApp is the starting point. The architecture should remain extensible to additional messaging providers in the future.
+
+---
+
+## Product Identity
 
 **Product:** Hooklane
 
-**Category:** Developer Infrastructure / Messaging API Platform
+**Category:** Developer Infrastructure / Messaging API Compatibility Platform
 
-**Tagline:** Build once. Test anywhere. Deploy on Meta.
+**Tagline:** Connect once. Build without rewriting. Test with real messaging.
 
-**Core Value Proposition:**
+**Core Value Proposition:** Simplifying WhatsApp chatbot development through real account connectivity, API compatibility, integrated messaging tests and provider-independent developer infrastructure.
 
-Simplifying WhatsApp chatbot development through API compatibility, sandbox testing, and provider-independent messaging infrastructure.
-
-**Guiding Principle:**
+### Guiding Principle
 
 > Developers should spend their time building conversations, not configuring messaging infrastructure.
