@@ -1,4 +1,4 @@
-// API calls go through the Next.js proxy (/api/* → backend). Never expose backend URL to browser.
+// API calls go through the Next.js proxy (/api/* & /v1/* → backend). Never expose backend URL to browser.
 const API_BASE = "";
 
 export interface User {
@@ -49,7 +49,7 @@ export async function logout(): Promise<void> {
   try {
     await apiRequest("/api/auth/logout", { method: "POST" });
   } catch {
-    // Fail-safe: always clear local state even if network fails
+    // Fail-safe
   }
   setSessionToken(null);
   setStoredUser(null);
@@ -75,28 +75,30 @@ export async function revokeAllSessions(): Promise<void> {
 
 export async function apiRequest<T = unknown>(
   endpoint: string,
-  options: RequestInit = {}
-): Promise<{ success: boolean; data?: T; error?: string; message?: string }> {
+  options: RequestInit & { timeoutMs?: number } = {}
+): Promise<{ success: boolean; data?: T; error?: string; message?: string; code?: string }> {
   const token = getSessionToken();
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  const { timeoutMs = 15_000, ...fetchOptions } = options;
+
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    "X-Requested-With": "XMLHttpRequest", // CSRF mitigation hint
-    ...(options.headers as Record<string, string>),
+    "X-Requested-With": "XMLHttpRequest",
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(fetchOptions.headers as Record<string, string>),
   };
 
-  if (token) {
+  if (token && !headers["Authorization"]) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
   try {
     const res = await fetch(`${API_BASE}${endpoint}`, {
-      ...options,
+      ...fetchOptions,
       headers,
       credentials: "include",
-      signal: AbortSignal.timeout(10_000), // 10 s timeout — prevent hanging
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
-    // Validate Content-Type before parsing to prevent JSON injection
     const contentType = res.headers.get("content-type") ?? "";
     if (!contentType.includes("application/json")) {
       return { success: false, error: "Unexpected response from server." };
@@ -107,7 +109,8 @@ export async function apiRequest<T = unknown>(
     if (!res.ok) {
       return {
         success: false,
-        error: data.error || data.message || "An error occurred. Please try again.",
+        code: data.code,
+        error: data.error?.message || data.error || data.message || "An error occurred. Please try again.",
       };
     }
 

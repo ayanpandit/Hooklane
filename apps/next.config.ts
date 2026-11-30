@@ -42,12 +42,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Proxy /api/* to backend — backend URL never reaches the browser
+  // Proxy /api/* and /v1/* to backend — backend URL never reaches the browser
   async rewrites() {
     return [
       {
         source: "/api/:path*",
         destination: `${API_URL}/api/:path*`,
+      },
+      {
+        source: "/v1/:path*",
+        destination: `${API_URL}/v1/:path*`,
       },
     ];
   },

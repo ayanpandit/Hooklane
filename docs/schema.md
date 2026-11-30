@@ -1,144 +1,94 @@
 # Hooklane Database Schema Documentation
 
-This document describes the PostgreSQL database architecture used by Hooklane, hosted on Neon DB with connection pooling and SSL enabled.
+This document describes the PostgreSQL database architecture used by Hooklane via **Prisma ORM v6** on Neon PostgreSQL.
 
 ---
 
-## 1. Connection & Infrastructure
+## 1. Entity Relationship Overview
 
-- **Engine:** PostgreSQL 16+ (Neon Serverless)
-- **ORM:** Prisma Client v6
-- **Connection Parameter:** Connection pooling (`-pooler.ap-southeast-1.aws.neon.tech`) with `sslmode=require` and `channel_binding=require`.
-
-```env
-DATABASE_URL="postgresql://neondb_owner:npg_sijL1uJ6UqHg@ep-proud-breeze-a1eykmcj-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+```text
+User ──┬──< Session
+       ├──< VerificationToken
+       ├──< PasswordResetToken
+       └──< Project ──┬── 1:1 ── Connection ──┬──< ConnectionSession (AES-256-GCM Signal Keys)
+                      │                       └──< Message
+                      ├── 1:1 ── ProjectPolicy
+                      ├──< ApiCredential ──────< ApiLog
+                      ├──< Contact ────────────< Message
+                      ├──< MediaAsset ─────────< Message
+                      ├──< WebhookEndpoint ────< WebhookDelivery
+                      ├──< DomainEvent ────────< WebhookDelivery
+                      └──< ApiLog
 ```
 
----
-
-## 2. Entity Relationship Overview
-
-```
-┌──────────────────┐       1:N       ┌──────────────────┐
-│      User        ├─────────────────┤     Session      │
-│                  │                 │                  │
-└────────┬─────────┘                 └──────────────────┘
-         │
-         │ 1:N
-         ├───────────────────────────┬───────────────────────────┐
-         │                           │                           │
-┌────────┴─────────┐        ┌────────┴─────────┐       ┌────────┴─────────┐
-│VerificationToken │        │PasswordResetToken│       │     Project      │
-└──────────────────┘        └──────────────────┘       └──────────────────┘
-```
+All tenant resources cascade on `Project` deletion (`onDelete: Cascade`), ensuring zero orphaned credentials, session keys, logs, or deliveries when a project is deleted.
 
 ---
 
-## 3. Detailed Data Models
+## 2. Core Identity & Project Tables
 
-### 3.1. `users` Table
-
-Stores core developer identities and credentials.
-
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `id` | `TEXT (UUID)` | Primary Key | Unique user identifier (`uuid()`) |
-| `email` | `TEXT` | Unique, Not Null | User login email (stored lowercased) |
-| `name` | `TEXT` | Not Null | Developer's full name / organization name |
-| `passwordHash` | `TEXT` | Not Null | Bcrypt hashed password (10 salt rounds) |
-| `isEmailVerified`| `BOOLEAN` | Default: `false` | Email verification flag |
-| `createdAt` | `TIMESTAMP` | Default: `now()` | Record creation timestamp |
-| `updatedAt` | `TIMESTAMP` | Auto-updating | Record last updated timestamp |
+- **`users`**: `id`, `email` (unique), `name`, `passwordHash` (bcrypt), `isEmailVerified`, timestamps.
+- **`sessions`**: `id`, `userId`, `token` (unique), `expiresAt`, `revoked`, `userAgent`, `ipAddress`.
+- **`verification_tokens`**: SHA-256 hashed one-time email verification tokens.
+- **`password_reset_tokens`**: SHA-256 hashed one-time reset tokens (`used` flag).
+- **`projects`**: `id`, `userId`, `name` (1–100 chars), timestamps.
 
 ---
 
-### 3.2. `sessions` Table
+## 3. WhatsApp Platform & Messaging Tables
 
-Manages stateful session tracking, token verification, and revocation across devices.
+### 3.1. `connections`
+Maps `1:1` per project (`projectId` unique):
+- `phoneNumberId` (`hl_<12hex>` unique Hooklane instance identifier)
+- `externalPhoneNumberId` (Meta Cloud API Phone Number ID when `provider = META_CLOUD`)
+- `provider`: `BAILEYS` | `META_CLOUD`
+- `status`: `DISCONNECTED` | `CONNECTING` | `QR_READY` | `CONNECTED` | `RECONNECTING` | `LOGGED_OUT` | `ERROR`
+- `phoneNumber`, `jid`, `displayName`, `qrCodeData`, `qrExpiresAt`
+- `encryptedConfig` (AES-256-GCM encrypted Meta credentials JSON)
+- `capabilities` (JSON capability contract), `reconnectAttempts`, `lastConnectedAt`, `lastDisconnectedAt`, `lastError`.
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `id` | `TEXT (UUID)` | Primary Key | Unique session record ID |
-| `userId` | `TEXT (UUID)` | Foreign Key -> `users(id)` | Cascades on user deletion |
-| `token` | `TEXT` | Unique, Not Null | Signed JWT session token |
-| `expiresAt` | `TIMESTAMP` | Not Null | Session expiration timestamp (configured by `SESSION_EXPIRY`) |
-| `revoked` | `BOOLEAN` | Default: `false` | If `true`, the session is revoked immediately |
-| `userAgent` | `TEXT` | Nullable | Client device/browser user agent string |
-| `ipAddress` | `TEXT` | Nullable | Client IP address |
-| `createdAt` | `TIMESTAMP` | Default: `now()` | Login / session issue timestamp |
-| `updatedAt` | `TIMESTAMP` | Auto-updating | Last activity / refresh |
+### 3.2. `connection_sessions`
+AES-256-GCM encrypted Baileys v7 Multi-Device state (`creds`, `pre-key`, `session`, `sender-key`, `app-state-sync-key`, `lid-mapping`, etc.) keyed by `@@unique([connectionId, category, keyId])`.
 
-**Indexes:**
-- `@@index([userId])` — Fast lookup of all user sessions during multi-device revokes.
-- `@@index([token])` — Quick validation on authenticated API requests.
+### 3.3. `api_credentials`
+- `keyPrefix` (`hl_live_xxxxxxxx`), `keyHash` (unique SHA-256 hex digest — plaintext never stored)
+- `scopes` (`messages:send`, `messages:read`, `media:read`, `media:write`, `webhooks:manage`)
+- `status` (`ACTIVE` | `REVOKED`), `expiresAt`, `lastUsedAt`, `usageCount`, `rotatedFromId`, `revokedAt`.
 
----
+### 3.4. `contacts`
+- `@@unique([projectId, waId])`, `jid`, `profileName`, `optedOut`, `optedOutAt`, `lastInboundAt`, `lastOutboundAt`.
 
-### 3.3. `verification_tokens` Table
+### 3.5. `media_assets`
+- `provider`, `mimeType`, `fileName`, `sizeBytes`, `sha256`, `storageKey` (unique object storage path `{projectId}/{assetId}.{ext}`), `direction` (`INBOUND` | `OUTBOUND`), `expiresAt`.
 
-Manages one-time tokens for account email verification.
+### 3.6. `messages`
+- `direction` (`INBOUND` | `OUTBOUND`), `source` (`API` | `SANDBOX` | `PLAYGROUND` | `PROVIDER_INBOUND`)
+- `provider`, `providerMessageId`, `idempotencyKey` (`@@unique([projectId, idempotencyKey])`)
+- `recipientOrSender`, `type` (`TEXT` | `IMAGE` | `DOCUMENT` | `AUDIO` | `VIDEO` | `INTERACTIVE` | `TEMPLATE` | `UNKNOWN`)
+- `content`, `rawPayload`, `status` (`QUEUED` | `SENT` | `DELIVERED` | `READ` | `FAILED` | `RECEIVED`)
+- `errorCode`, `errorMessage`, `sentAt`, `deliveredAt`, `readAt`, `failedAt`.
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `id` | `TEXT (UUID)` | Primary Key | Unique token identifier |
-| `userId` | `TEXT (UUID)` | Foreign Key -> `users(id)` | Cascades on user deletion |
-| `token` | `TEXT` | Unique, Not Null | High-entropy crypto hex token (64 chars) |
-| `expiresAt` | `TIMESTAMP` | Not Null | Expiry timestamp (configured via `EMAIL_VERIFICATION_EXPIRY_HOURS`, default 24h) |
-| `createdAt` | `TIMESTAMP` | Default: `now()` | Token issuance timestamp |
+### 3.7. `webhook_endpoints`
+- `url`, `description`, `encryptedSecret` (AES-256-GCM), `secretPrefix`, `events[]`, `isActive`, `failureCount`, `lastDeliveredAt`.
 
-**Indexes:**
-- `@@index([userId])`
-- `@@index([token])`
+### 3.8. `domain_events`
+- Immutable event log (`eventType`, `aggregateType`, `aggregateId`, `payload`).
 
----
+### 3.9. `webhook_deliveries`
+- `@@unique([webhookId, eventId])`, `attemptNumber`, `maxAttempts`, `status` (`PENDING` | `DELIVERED` | `RETRYING` | `FAILED`), `httpStatus`, `latencyMs`, `responseBody`, `errorMessage`, `nextRetryAt`, `deliveredAt`.
 
-### 3.4. `password_reset_tokens` Table
+### 3.10. `api_logs`
+- `requestId`, `projectId`, `credentialId`, `method`, `endpoint`, `statusCode`, `latencyMs`, `errorCode`, `safeMetadata` (secret-redacted), `ipAddress`, `userAgent`.
 
-Manages one-time tokens for password reset workflows.
-
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `id` | `TEXT (UUID)` | Primary Key | Unique token identifier |
-| `userId` | `TEXT (UUID)` | Foreign Key -> `users(id)` | Cascades on user deletion |
-| `token` | `TEXT` | Unique, Not Null | High-entropy crypto hex token (64 chars) |
-| `expiresAt` | `TIMESTAMP` | Not Null | Expiration timestamp (default: 1 hour) |
-| `used` | `BOOLEAN` | Default: `false` | Flags whether this token has already been consumed |
-| `createdAt` | `TIMESTAMP` | Default: `now()` | Token issuance timestamp |
-
-**Indexes:**
-- `@@index([userId])`
-- `@@index([token])`
+### 3.11. `project_policies`
+- `projectId` (unique), `rateLimitPerMinute`, `dailyMessageQuota`, `duplicateWindowSeconds`, `enforceOptOut`, `circuitBreakerThreshold`, `circuitBreakerOpenUntil`, `consecutiveFailures`, `paused`, `allowedRecipients[]`, `blockedRecipients[]`.
 
 ---
 
-### 3.5. `projects` Table
-
-Stores developer projects, each scoped to a single authenticated user.
-
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `id` | `TEXT (UUID)` | Primary Key | Unique project identifier (`uuid()`) |
-| `userId` | `TEXT (UUID)` | Foreign Key → `users(id)`, CASCADE delete | Owner of the project |
-| `name` | `TEXT` | Not Null, max 100 chars | Project display name |
-| `createdAt` | `TIMESTAMP` | Default: `now()` | Record creation timestamp |
-| `updatedAt` | `TIMESTAMP` | Auto-updating | Record last updated timestamp |
-
-**Indexes:**
-- `@@index([userId])` — Fast lookup of all projects belonging to a user.
-
-**Table name:** `projects`
-
-> **Note:** The stale tables `connection_logs`, `connections`, `domain_events`, and `messages` were removed from the database during a cleanup (`prisma db push --accept-data-loss`). They are no longer present in the schema or database.
-
----
-
-## 4. Prisma Migration & Sync Commands
+## 4. Schema Sync Commands
 
 ```bash
-# Push schema changes to Neon DB
 cd packages
 npx prisma db push
-
-# Re-generate the client
 npx prisma generate
 ```

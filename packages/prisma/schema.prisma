@@ -25,16 +25,346 @@ model User {
 }
 
 model Project {
-  id          String   @id @default(uuid())
-  userId      String
-  name        String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String             @id @default(uuid())
+  userId            String
+  name              String
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connection        Connection?
+  apiCredentials    ApiCredential[]
+  contacts          Contact[]
+  mediaAssets       MediaAsset[]
+  messages          Message[]
+  webhooks          WebhookEndpoint[]
+  events            DomainEvent[]
+  webhookDeliveries WebhookDelivery[]
+  apiLogs           ApiLog[]
+  policy            ProjectPolicy?
 
   @@index([userId])
   @@map("projects")
+}
+
+enum ConnectionProvider {
+  BAILEYS
+  META_CLOUD
+}
+
+enum ConnectionStatus {
+  DISCONNECTED
+  CONNECTING
+  QR_READY
+  CONNECTED
+  RECONNECTING
+  LOGGED_OUT
+  ERROR
+}
+
+enum CredentialStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum MediaDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageSource {
+  API
+  SANDBOX
+  PLAYGROUND
+  PROVIDER_INBOUND
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  DOCUMENT
+  AUDIO
+  VIDEO
+  INTERACTIVE
+  TEMPLATE
+  UNKNOWN
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  RECEIVED
+}
+
+enum DeliveryStatus {
+  PENDING
+  DELIVERED
+  RETRYING
+  FAILED
+}
+
+model Connection {
+  id                    String              @id @default(uuid())
+  projectId             String              @unique
+  phoneNumberId         String              @unique
+  externalPhoneNumberId String?
+  provider              ConnectionProvider  @default(BAILEYS)
+  status                ConnectionStatus    @default(DISCONNECTED)
+  phoneNumber           String?
+  jid                   String?
+  displayName           String?
+  qrCodeData            String?
+  qrExpiresAt           DateTime?
+  encryptedConfig       String?
+  capabilities          Json?
+  reconnectAttempts     Int                 @default(0)
+  lastConnectedAt       DateTime?
+  lastDisconnectedAt    DateTime?
+  lastError             String?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  project               Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sessions              ConnectionSession[]
+  messages              Message[]
+
+  @@index([provider, status])
+  @@map("connections")
+}
+
+model ConnectionSession {
+  id             String     @id @default(uuid())
+  connectionId   String
+  category       String
+  keyId          String
+  encryptedValue String
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  connection     Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, category, keyId])
+  @@index([connectionId, category])
+  @@map("connection_sessions")
+}
+
+model ApiCredential {
+  id            String           @id @default(uuid())
+  projectId     String
+  name          String
+  keyPrefix     String
+  keyHash       String           @unique
+  scopes        String[]         @default(["messages:send", "messages:read", "media:read", "media:write"])
+  status        CredentialStatus @default(ACTIVE)
+  expiresAt     DateTime?
+  lastUsedAt    DateTime?
+  usageCount    Int              @default(0)
+  rotatedFromId String?
+  revokedAt     DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  project       Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  apiLogs       ApiLog[]
+
+  @@index([projectId, status])
+  @@map("api_credentials")
+}
+
+model Contact {
+  id             String    @id @default(uuid())
+  projectId      String
+  waId           String
+  jid            String?
+  profileName    String?
+  optedOut       Boolean   @default(false)
+  optedOutAt     DateTime?
+  lastInboundAt  DateTime?
+  lastOutboundAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages       Message[]
+
+  @@unique([projectId, waId])
+  @@index([projectId])
+  @@map("contacts")
+}
+
+model MediaAsset {
+  id              String             @id @default(uuid())
+  projectId       String
+  provider        ConnectionProvider
+  providerMediaId String?
+  mimeType        String
+  fileName        String?
+  sizeBytes       Int
+  sha256          String
+  storageKey      String             @unique
+  direction       MediaDirection
+  expiresAt       DateTime?
+  createdAt       DateTime           @default(now())
+
+  project         Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages        Message[]
+
+  @@index([projectId, createdAt])
+  @@map("media_assets")
+}
+
+model Message {
+  id                String             @id @default(uuid())
+  projectId         String
+  connectionId      String
+  contactId         String?
+  mediaId           String?
+  direction         MessageDirection
+  source            MessageSource
+  provider          ConnectionProvider
+  providerMessageId String?
+  idempotencyKey    String?
+  recipientOrSender String
+  type              MessageType
+  content           Json
+  rawPayload        Json?
+  status            MessageStatus
+  errorCode         String?
+  errorMessage      String?
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  project           Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  connection        Connection         @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  contact           Contact?           @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  mediaAsset        MediaAsset?        @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, idempotencyKey])
+  @@index([projectId, createdAt])
+  @@index([connectionId, providerMessageId])
+  @@index([projectId, recipientOrSender, createdAt])
+  @@map("messages")
+}
+
+model WebhookEndpoint {
+  id              String            @id @default(uuid())
+  projectId       String
+  url             String
+  description     String?
+  encryptedSecret String
+  secretPrefix    String
+  events          String[]
+  isActive        Boolean           @default(true)
+  failureCount    Int               @default(0)
+  lastDeliveredAt DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  project         Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  deliveries      WebhookDelivery[]
+
+  @@index([projectId])
+  @@map("webhook_endpoints")
+}
+
+model DomainEvent {
+  id            String            @id @default(uuid())
+  projectId     String
+  eventType     String
+  aggregateType String
+  aggregateId   String
+  payload       Json
+  createdAt     DateTime          @default(now())
+
+  project       Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  deliveries    WebhookDelivery[]
+
+  @@index([projectId, createdAt])
+  @@index([projectId, eventType])
+  @@map("domain_events")
+}
+
+model WebhookDelivery {
+  id            String          @id @default(uuid())
+  projectId     String
+  webhookId     String
+  eventId       String
+  attemptNumber Int             @default(0)
+  maxAttempts   Int             @default(5)
+  status        DeliveryStatus  @default(PENDING)
+  httpStatus    Int?
+  latencyMs     Int?
+  responseBody  String?
+  errorMessage  String?
+  nextRetryAt   DateTime?
+  deliveredAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  project       Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  webhook       WebhookEndpoint @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  event         DomainEvent     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([webhookId, eventId])
+  @@index([projectId, createdAt])
+  @@index([status, nextRetryAt])
+  @@map("webhook_deliveries")
+}
+
+model ApiLog {
+  id           String         @id @default(uuid())
+  requestId    String
+  projectId    String
+  credentialId String?
+  method       String
+  endpoint     String
+  statusCode   Int
+  latencyMs    Int
+  errorCode    String?
+  safeMetadata Json?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime       @default(now())
+
+  project      Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  credential   ApiCredential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([credentialId, createdAt])
+  @@map("api_logs")
+}
+
+model ProjectPolicy {
+  id                      String    @id @default(uuid())
+  projectId               String    @unique
+  rateLimitPerMinute      Int       @default(30)
+  dailyMessageQuota       Int       @default(1000)
+  duplicateWindowSeconds  Int       @default(10)
+  enforceOptOut           Boolean   @default(true)
+  circuitBreakerThreshold Int       @default(5)
+  circuitBreakerOpenUntil DateTime?
+  consecutiveFailures     Int       @default(0)
+  paused                  Boolean   @default(false)
+  allowedRecipients       String[]  @default([])
+  blockedRecipients       String[]  @default([])
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  project                 Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_policies")
 }
 
 model Session {

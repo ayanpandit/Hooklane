@@ -16,6 +16,8 @@ export const CONSOLE_TABS: Omit<ConsoleTab, "path">[] = [
   { id: "credentials", label: "API Credentials", badge: "02" },
   { id: "sandbox", label: "Messaging Sandbox", badge: "03" },
   { id: "playground", label: "API Playground", badge: "04" },
+  { id: "webhooks", label: "Webhooks", badge: "05" },
+  { id: "logs", label: "Logs & History", badge: "06" },
 ];
 
 interface ConsoleSplitterProps {
@@ -23,13 +25,6 @@ interface ConsoleSplitterProps {
   className?: string;
 }
 
-/**
- * ConsoleSplitter - Tab navigation bar & horizontal section splitter for the 4 Console modules:
- * 1. WhatsApp Connection
- * 2. API Credentials
- * 3. Messaging Sandbox
- * 4. API Playground
- */
 export default function ConsoleSplitter({
   projectId,
   className = "",
@@ -38,14 +33,16 @@ export default function ConsoleSplitter({
 
   return (
     <div className={`space-y-4 ${className}`}>
-      {/* Scrollable Subnav Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
         {CONSOLE_TABS.map((tab) => {
           const tabPath = `/dashboard/${projectId}/console/${tab.id}`;
           const isTabActive =
             pathname === tabPath ||
             pathname.startsWith(`${tabPath}/`) ||
-            pathname.includes(`/${tab.id}`);
+            (tab.id === "connection" && pathname.includes("/whatsapp-connection")) ||
+            (tab.id === "credentials" && pathname.includes("/api-credentials")) ||
+            (tab.id === "sandbox" && pathname.includes("/messaging-sandbox")) ||
+            (tab.id === "playground" && pathname.includes("/api-playground"));
 
           return (
             <Link
@@ -74,7 +71,6 @@ export default function ConsoleSplitter({
         })}
       </div>
 
-      {/* Solid Dividing Line (Splitter) */}
       <hr className="border-t-2 border-black/15 w-full" />
     </div>
   );

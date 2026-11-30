@@ -461,21 +461,18 @@ Hooklane follows a provider-independent messaging architecture.
 
 ## Technology Stack
 
-| Layer | Technology |
+| Layer | Implemented Technology |
 |---|---|
-| Frontend | Next.js |
-| Language | TypeScript |
-| Backend | Node.js + Fastify |
-| Database | PostgreSQL |
-| ORM | Prisma |
-| Queue | BullMQ |
-| Cache | Redis |
-| UI | Tailwind CSS + shadcn/ui |
-| Real-time | WebSockets / SSE |
-| Storage | AWS S3 |
-| Containers | Docker |
-| Infrastructure | AWS |
-| CI/CD | GitHub Actions |
+| Frontend | Next.js 16 (App Router, Turbopack, React 19) |
+| Language | TypeScript (ESM / NodeNext backend) |
+| Backend | Node.js + Fastify v5 |
+| Database & ORM | PostgreSQL (Neon Serverless) + Prisma ORM v6 |
+| WhatsApp Providers | Baileys v7 Multi-Device WebSocket & Meta Cloud API v21.0 |
+| Queue & Cache | BullMQ + ioredis (Redis) with graceful non-blocking fallback |
+| Styling | Tailwind CSS v4 |
+| Real-time Updates | Server-Sent Events (SSE) |
+| Media Storage | Abstracted `MediaStorageBackend` (Local Partitioned Object Store, S3-ready) |
+| Testing | Vitest + Fastify `app.inject()` integration suite |
 
 The technology stack may evolve based on infrastructure requirements, workload characteristics and operational needs.
 
@@ -533,91 +530,96 @@ The architecture should allow additional messaging providers to be integrated wi
 
 ### Phase 1 — Foundation
 
-- [ ] Repository and monorepo setup.
-- [ ] Authentication.
-- [ ] Project management.
-- [ ] PostgreSQL integration.
-- [ ] API credential generation.
-- [ ] Multi-tenant architecture.
-- [ ] Project isolation.
+- [x] Repository and monorepo setup.
+- [x] Authentication (JWT + HttpOnly cookies, email verification, password reset).
+- [x] Project management & cascade lifecycle.
+- [x] PostgreSQL + Prisma ORM integration.
+- [x] API credential generation (SHA-256 hashed, scoped, rotatable).
+- [x] Multi-tenant architecture.
+- [x] Project isolation (`requireProjectOwnership` & `/v1` tenant checks).
 
 ### Phase 2 — WhatsApp Connection
 
-- [ ] Provider evaluation.
-- [ ] Connection provider integration.
-- [ ] QR-based linking where supported.
-- [ ] Connection lifecycle.
-- [ ] Session persistence.
-- [ ] Secure session storage.
-- [ ] Reconnection handling.
-- [ ] Disconnect and cleanup.
-- [ ] Connection monitoring.
+- [x] Provider evaluation (Baileys v7 Multi-Device & Meta Cloud API).
+- [x] Connection provider integration.
+- [x] QR-based & phone-pairing linking (Baileys).
+- [x] Connection lifecycle & real-time SSE streaming.
+- [x] Session persistence & boot restoration.
+- [x] AES-256-GCM encrypted session storage in PostgreSQL.
+- [x] Bounded exponential reconnection handling.
+- [x] Disconnect and logout key cleanup.
+- [x] Connection health sweep & lifecycle logs.
 
 ### Phase 3 — API Compatibility Service
 
-- [ ] Compatible messaging endpoint.
-- [ ] API key authentication.
-- [ ] Request validation.
-- [ ] Request transformation.
-- [ ] Response normalization.
-- [ ] Error mapping.
-- [ ] Message tracking.
-- [ ] Provider capability mapping.
+- [x] Compatible messaging & media endpoints (`/v1/:phoneNumberId/messages`, `/v1/:phoneNumberId/media`, `/v1/media/:mediaId`, `/v1/:phoneNumberId`).
+- [x] API key authentication & scope guards.
+- [x] Request validation & SSRF URL checks.
+- [x] Request transformation.
+- [x] Meta-compatible response normalization.
+- [x] Error mapping (`HooklaneApiException`, `OAuthException`).
+- [x] Message & trace tracking.
+- [x] Provider capability mapping (rejecting unsupported template/interactive types cleanly on Baileys).
 
 ### Phase 4 — Real Messaging
 
-- [ ] Outgoing text messages.
-- [ ] Incoming message processing.
-- [ ] Supported media handling.
-- [ ] Message status tracking.
-- [ ] Provider error handling.
-- [ ] Message history.
-- [ ] Integration testing.
+- [x] Outgoing text messages.
+- [x] Incoming message processing & `STOP` opt-out handling.
+- [x] Supported media handling (`image`, `document`, `audio`, `video` with MIME & magic-byte validation).
+- [x] Monotonic message status tracking (`QUEUED -> SENT -> DELIVERED -> READ / FAILED`).
+- [x] Provider error handling.
+- [x] Paginated message history.
+- [x] Automated API integration testing (`vitest`).
 
-### Phase 5 — Messaging Sandbox
+### Phase 5 — Messaging Sandbox & API Playground
 
-- [ ] Dashboard-based message sending.
-- [ ] Recipient selection.
-- [ ] Text message testing.
-- [ ] Supported media testing.
-- [ ] Supported template or predefined message testing.
-- [ ] Message preview.
-- [ ] API request inspection.
-- [ ] Response inspection.
-- [ ] Message history.
+- [x] Dashboard-based real message sending via shared `MessagingCore`.
+- [x] Recipient E.164 validation & predefined snippets.
+- [x] Text & supported media upload/URL testing.
+- [x] Request & response inspection.
+- [x] Live message activity thread & API Playground (`cURL`, headers, latency).
 
 ### Phase 6 — Webhook Infrastructure
 
-- [ ] Webhook registration.
-- [ ] Event processing.
-- [ ] Asynchronous delivery.
-- [ ] Automatic retries.
-- [ ] Signature verification.
-- [ ] Delivery logs.
-- [ ] Event replay.
-- [ ] Duplicate protection.
+- [x] Webhook endpoint registration with DNS-resolving SSRF guard.
+- [x] Domain event processing (`DomainEvent`).
+- [x] Asynchronous BullMQ / Redis delivery.
+- [x] Exponential backoff retries (`5s`..`30m`).
+- [x] HMAC-SHA256 signature headers (`X-Hooklane-Signature-256`, `X-Hub-Signature-256`).
+- [x] Delivery logs.
+- [x] Manual event replay & test ping.
+- [x] Delivery & inbound duplicate protection.
 
 ### Phase 7 — Policy and Reliability
 
-- [ ] Rate limiting.
-- [ ] Queue controls.
-- [ ] Retry policies.
-- [ ] Circuit breakers.
-- [ ] Connection health monitoring.
-- [ ] Abuse prevention.
-- [ ] Consent and opt-out controls.
-- [ ] Operational monitoring.
+- [x] Per-project sliding rate limiting & daily quotas.
+- [x] Queue controls.
+- [x] Retry policies.
+- [x] Automatic circuit breaker controls.
+- [x] Connection health monitoring.
+- [x] Duplicate send protection & `Idempotency-Key`.
+- [x] Contact consent & opt-out controls.
+- [x] Secret-redacted operational API & event logging.
 
-### Phase 8 — Production Readiness
+### Phase 8 — Production Deployment & External Testing
 
-- [ ] Monitoring.
-- [ ] Logging.
-- [ ] Load testing.
-- [ ] Security testing.
-- [ ] Session recovery testing.
-- [ ] Integration testing.
-- [ ] Infrastructure deployment.
-- [ ] Operational readiness.
+- [x] Structured logging & `/health` endpoint.
+- [x] Security & isolation automated test suite.
+- [x] Encrypted session persistence tests.
+- [ ] Live external phone E2E verification & stress/load testing against production WhatsApp servers.
+- [ ] Containerization (Docker), CI/CD, and cloud AWS S3 / ECS infrastructure deployment.
+
+---
+
+## Architecture & Service Documentation
+
+- [System Architecture](docs/architecture.md)
+- [Database Schema](docs/schema.md)
+- [API Reference](docs/api.md)
+- [Environment Setup](docs/environment_setup.md)
+- [Testing & Verification](docs/testing.md)
+- [Folder Structure](docs/folder_structure.md)
+- [Backend Per-Service Docs](docs/services/)
 
 ---
 

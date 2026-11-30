@@ -1,9 +1,11 @@
 node_modules/
 dist/
 build/
+storage/
 *.log
 npm-debug.log*
 .env
 .env.*
+!.env.example
 .DS_Store
 Thumbs.db
